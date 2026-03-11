@@ -1,4 +1,5 @@
-import {
+import
+{
   PRODUCT_STATUS,
   PRODUCT_SIZES,
   PRODUCT_CATEGORIES
@@ -6,23 +7,28 @@ import {
 
 import mongoose from "mongoose";
 import { generateNgrams } from "../utils/generateNgrams.js";
-
+import autoGenerateSlug from "../utils/autoGenerateSlug.js";
 const schema = new mongoose.Schema(
   {
     name: { type: String, required: true },
+    slug: String,
     price: { type: Number, required: true },
     desc: { type: String, required: true },
     brand: { type: String, required: true },
-    category: { type: String, enum: PRODUCT_CATEGORIES, required: true },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Categories",
+      required: true
+    },
     size: { type: String, required: true },
     stock: { type: Number, required: true },
     color: { type: String, required: true },
     status: { type: String, enum: PRODUCT_STATUS, default: "active" },
     images: [
-      { 
+      {
         url: {
           type: String,
-          default:"https://res.cloudinary.com/dm6sdxom1/image/upload/v1769963494/shirt_btgyhg.png"
+          default: "https://res.cloudinary.com/dm6sdxom1/image/upload/v1769963494/shirt_btgyhg.png"
         },
         public_id: String
       },
@@ -38,13 +44,15 @@ const schema = new mongoose.Schema(
 );
 
 
-schema.pre("save", async function () {
-  const text = this.name
-  this.searchTokens = generateNgrams(text);
+schema.pre("save", async function ()
+{
+  this.searchTokens = generateNgrams(this.name);
+  this.slug = autoGenerateSlug(this.name);
 });
 
 
-schema.pre("findOneAndUpdate", async function () {
+schema.pre("findOneAndUpdate", async function ()
+{
   const update = this.getUpdate();
   const data = update.$set || update;
 
@@ -58,12 +66,14 @@ schema.pre("findOneAndUpdate", async function () {
 });
 
 
-schema.pre("insertMany", async function (docs) {
+schema.pre("insertMany", async function (docs)
+{
   if (!Array.isArray(docs)) return;
 
   for (const doc of docs) {
     if (doc?.name) {
       doc.searchTokens = generateNgrams(doc.name);
+      this.slug = autoGenerateSlug(doc.name);
     }
   }
 });

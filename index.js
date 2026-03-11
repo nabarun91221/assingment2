@@ -2,8 +2,12 @@ import express from "express";
 import { configDotenv } from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import productRouter_web from "./src/routes/web/product.route.js";
-import productRouter_api from "./src/routes/api/product.route.js";
+
+import productRouter_web_admin from "./src/routes/admin/web/product.route.js";
+import productRouter_api_admin from "./src/routes/admin/api/product.route.js";
+import categoryRouter_web_admin from "./src/routes/admin/web/category.route.js"
+import dashboardRouter_web_admin from "./src/routes/admin/web/dashboard.route.js"
+
 import { connectMongoClient } from "./src/configs/mongoDB.config.js";
 import session from "express-session";
 import flash from "connect-flash"
@@ -25,7 +29,8 @@ app.use(
   express.static(path.join(__dirname, "uploads"))
 );
 
-(async () => {
+(async () =>
+{
   try {
     await connectMongoClient();
     await productModel.syncIndexes();
@@ -41,21 +46,28 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(session(options));
 app.use(flash())
-app.use((req, res, next) => {
+app.use((req, res, next) =>
+{
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   next();
 });
-app.use((err, req, res, next) => {
+app.use((err, req, res, next) =>
+{
   console.error("GLOBAL ERROR:", err);
   res.status(500).send(err.message);
 });
 
 // routes
-app.use("/web", productRouter_web);
-app.use("/api", productRouter_api);
+//P
+app.use("/web", productRouter_web_admin);
+app.use("/api", productRouter_api_admin);
+//C
+app.use("/web", categoryRouter_web_admin);
+//D
+app.use("/web", dashboardRouter_web_admin);
 
-app.listen(PORT,"0.0.0.0", () =>
+app.listen(PORT, "0.0.0.0", () =>
 {
   console.log(`ENV:${process.env.NODE_ENV}`)
   if (!process.env.NODE_ENV == "production") console.log("http://localhost:", PORT);

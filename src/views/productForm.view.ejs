@@ -101,8 +101,8 @@
             <select name="category" class="form-select" required>
               <option value="">Select Category</option>
               <% categories.forEach(category => { %>
-              <option value="<%= category %>" <%= product?.category === category ? 'selected' : '' %>>
-                <%= category %>
+              <option value="<%= category.id %>" <%= product?.category=== category._id ? 'selected' : '' %>>
+                <%= category.name %>
               </option>
               <% }) %>
             </select>

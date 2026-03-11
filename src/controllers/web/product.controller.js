@@ -1,46 +1,88 @@
 import { error } from "node:console";
-import { PRODUCT_CATEGORIES,PRODUCT_SIZES,PRODUCT_BRAND } from "../../constants/product.enums.js";
+import { PRODUCT_CATEGORIES, PRODUCT_SIZES, PRODUCT_BRAND } from "../../constants/product.enums.js";
 import Product from "../../models/product.model.js";
 import cloudinary from "../../configs/clodinery.config.js";
 import { Parser } from "json2csv";
 import { createReadStream } from "fs";
 import { unlink } from "fs/promises";
 import csvParser from "csv-parser";
-export const renderProducts = async(req, res) =>
+import Category from "../../models/category.model.js";
+
+export const renderProducts = async (req, res) =>
 {
   const sortType = req.query.sort;
-   const sortTypes = {
-      price_asc: { price: 1 },
-      price_desc: { price: -1 },
-      latest: { createdAt: -1 }
-    };
+  const sortTypes = {
+    price_asc: { price: 1 },
+    price_desc: { price: -1 },
+    latest: { createdAt: -1 }
+  };
   try {
+    const categories = await Category.find();
     const products = await Product.find({ isDeleted: false }).sort(sortTypes[sortType])
-    res.render("products.view.ejs",{ products, categories:PRODUCT_CATEGORIES,sizes:PRODUCT_SIZES,brands:PRODUCT_BRAND })
+    res.render("products.view.ejs", { products, categories: categories, sizes: PRODUCT_SIZES, brands: PRODUCT_BRAND })
   } catch {
     console.log(error);
     return res.end();
   }
 
 };
+export const renderClientProducts = async (req, res) =>
+{
+  const sortType = req.query.sort;
+  const sortTypes = {
+    price_asc: { price: 1 },
+    price_desc: { price: -1 },
+    latest: { createdAt: -1 }
+  };
+  try {
+    const categories = await Category.find();
+    const products = await Product.find({ isDeleted: false }).sort(sortTypes[sortType])
+    res.render("clientProducts.view.ejs", { products, categories: categories, sizes: PRODUCT_SIZES, brands: PRODUCT_BRAND })
+  } catch {
+    console.log(error);
+    return res.end();
+  }
 
-export const renderProductFormToAdd = (req, res) => {
-  res.render("productForm.view.ejs", { product: null, categories:PRODUCT_CATEGORIES,sizes:PRODUCT_SIZES,brands:PRODUCT_BRAND  });
+};
+export const renderProductDetails = async (req, res) =>
+{
+  const { productId } = req.params
+  try {
+    const product = await Product.findById(productId);
+    return res.render("product-details.view.ejs", { product: product });
+  } catch (error) {
+    console.log(error);
+    return res.end();
+  }
+
 };
 
-export const renderProductFormToEdit = async(req, res) =>
+export const renderProductFormToAdd = async (req, res) =>
+{
+  try {
+    const categories = await Category.find();
+    res.render("productForm.view.ejs", { product: null, categories: categories, sizes: PRODUCT_SIZES, brands: PRODUCT_BRAND });
+  } catch (error) {
+    console.log(error);
+    return res.end();
+  }
+
+};
+
+export const renderProductFormToEdit = async (req, res) =>
 {
   const productId = req.params.id;
   try {
+    const categories = await Category.find();
     const product = await Product.findById(productId);
     if (product) {
-      res.render("productForm.view.ejs", { product, categories:PRODUCT_CATEGORIES,sizes:PRODUCT_SIZES,brands:PRODUCT_BRAND });
+      res.render("productForm.view.ejs", { product, categories: categories, sizes: PRODUCT_SIZES, brands: PRODUCT_BRAND });
     }
-    
+
   } catch (error) {
     console.log(error);
   }
-  
+
 };
 
 export const submitProductForm = async (req, res) =>
@@ -49,32 +91,33 @@ export const submitProductForm = async (req, res) =>
   const images = req.files.map(f =>
   ({
     url: f.path,
-    public_id: f.filename  
-   })
+    public_id: f.filename
+  })
   );
-  const newProductPayload = {...req.body,images}
-  
+  const newProductPayload = { ...req.body, images }
+
   try {
-    await Product.create(newProductPayload );
-    
+    await Product.create(newProductPayload);
+
     req.flash("success", "Product added successfully!");
     return res.redirect("/web/product/add");
   } catch (error) {
     console.error("CREATE PRODUCT ERROR ", error);
 
-  if (error.name === "ValidationError") {
-    const messages = Object.values(error.errors)
-      .map(err => err.message)
-      .join(", ");
-    req.flash("error", messages);
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors)
+        .map(err => err.message)
+        .join(", ");
+      req.flash("error", messages);
+      return res.redirect("/web/product/add");
+    }
+
+    req.flash("error", error.message);
     return res.redirect("/web/product/add");
   }
-
-  req.flash("error", error.message);
-  return res.redirect("/web/product/add");
-  }
 }
-export const updateProduct = async (req, res) => {
+export const updateProduct = async (req, res) =>
+{
   try {
     const productId = req.params.id;
 
@@ -112,7 +155,8 @@ export const updateProduct = async (req, res) => {
   }
 };
 
-export const deleteProduct = async (req, res) => {
+export const deleteProduct = async (req, res) =>
+{
   const productId = req.params.id;
   const redirectUrl = req.get("referer") || "/web/products";
 
@@ -140,7 +184,8 @@ export const deleteProduct = async (req, res) => {
     return res.redirect(redirectUrl);
   }
 };
-export const hardDeleteProduct = async (req, res) => {
+export const hardDeleteProduct = async (req, res) =>
+{
   const productId = req.params.id;
   console.log("hard delete controller hits", productId);
 
@@ -170,7 +215,8 @@ export const hardDeleteProduct = async (req, res) => {
   }
 };
 
-export const recoverProduct = async (req, res) => {
+export const recoverProduct = async (req, res) =>
+{
   try {
     const recoveredProduct = await Product.findByIdAndUpdate(
       req.params.id,
@@ -202,12 +248,14 @@ export const recoverProduct = async (req, res) => {
 };
 
 
-export const renderFilteredProducts = async (req, res) => {
+export const renderFilteredProducts = async (req, res) =>
+{
   try {
-    const queryObj = { ...req.query };
-    
 
-    const { minPrice, maxPrice, sort:sortType } = queryObj;
+    const queryObj = { ...req.query };
+
+
+    const { minPrice, maxPrice, sort: sortType } = queryObj;
     delete queryObj.minPrice;
     delete queryObj.maxPrice;
     delete queryObj.sort;
@@ -229,11 +277,11 @@ export const renderFilteredProducts = async (req, res) => {
     };
 
     const products = await Product.find(filter).sort(sortTypes[sortType])
-    console.log(sortTypes[sortType],products)
-
+    console.log(sortTypes[sortType], products)
+    const categories = await Category.find();
     return res.render("products.view.ejs", {
       products,
-      categories: PRODUCT_CATEGORIES,
+      categories: categories,
       sizes: PRODUCT_SIZES,
       brands: PRODUCT_BRAND
     });
@@ -244,72 +292,73 @@ export const renderFilteredProducts = async (req, res) => {
   }
 };
 export const renderSearchedProducts = async (req, res) =>
-{ 
+{
   const searchstring = req.query.searchstring?.toLowerCase();
   const sortType = req.query.sort;
-   const sortTypes = {
-      price_asc: { price: 1 },
-      price_desc: { price: -1 },
-      latest: { createdAt: -1 }
-   };
-  
+  const sortTypes = {
+    price_asc: { price: 1 },
+    price_desc: { price: -1 },
+    latest: { createdAt: -1 }
+  };
+
   try {
+    const categories = await Category.find();
     const searchedProducts = await Product.find({
       searchTokens: searchstring,
       isDeleted: false
     }).sort(sortTypes[sortType]);
     return res.render("products.view.ejs", {
       products: searchedProducts,
-      categories: PRODUCT_CATEGORIES,
+      categories: categories,
       sizes: PRODUCT_SIZES,
       brands: PRODUCT_BRAND
     })
   } catch (error) {
     console.log(error)
-    return res.status(400).send({msg:"something went wrong"})
+    return res.status(400).send({ msg: "something went wrong" })
   }
 }
 
-export const renderRecoverPage = async(req,res) =>
+export const renderRecoverPage = async (req, res) =>
 {
   const sortType = req.query.sort;
-   const sortTypes = {
-      price_asc: { price: 1 },
-      price_desc: { price: -1 },
-      latest: { createdAt: -1 }
-    };
+  const sortTypes = {
+    price_asc: { price: 1 },
+    price_desc: { price: -1 },
+    latest: { createdAt: -1 }
+  };
   try {
     const products = await Product.find({ isDeleted: true }).sort(sortTypes[sortType])
-    res.render("recover.view.ejs",{products})
+    res.render("recover.view.ejs", { products })
   } catch {
     console.log(error);
     return res.end();
   }
 }
-export const deteleSingleImageFromAProduct = async(req,res) =>
+export const deteleSingleImageFromAProduct = async (req, res) =>
 {
   const { productId } = req.params
-  const { imageId } =req.body
+  const { imageId } = req.body
   console.log({ productId: productId, imageId: imageId })
   try {
     let product = await Product.findById(productId)
     const remainingProducImages = product.images.filter(image => image.public_id != imageId)
     product.images = remainingProducImages;
-    await Product.findByIdAndUpdate(productId,product)
+    await Product.findByIdAndUpdate(productId, product)
     await cloudinary.uploader.destroy(imageId)
     req.flash("success", "image deleted");
     return res.status(200).send("the image has successfully deleted")
   } catch (err) {
     console.error(err);
-    return res.status(400).send({msg:"something went wrong",error:err})
-   }
+    return res.status(400).send({ msg: "something went wrong", error: err })
+  }
 }
 
-export const exportProductsAsCsv = (req,res) =>
+export const exportProductsAsCsv = (req, res) =>
 {
   const products = req.body;
   try {
-      const formatted = products.map(p => ({
+    const formatted = products.map(p => ({
       name: p.name,
       price: p.price,
       desc: p.desc,
@@ -319,17 +368,17 @@ export const exportProductsAsCsv = (req,res) =>
       stock: p.stock,
       color: p.color,
       status: p.status,
-      images: JSON.stringify(p.images || []), 
+      images: JSON.stringify(p.images || []),
       isDeleted: p.isDeleted
-  }));
-  const parser = new Parser({ fields: Object.keys(formatted[0]) })
-  const csvData = parser.parse(formatted)
-  res.header("Content-Type", "text/csv");
+    }));
+    const parser = new Parser({ fields: Object.keys(formatted[0]) })
+    const csvData = parser.parse(formatted)
+    res.header("Content-Type", "text/csv");
     res.attachment(`products-${Date.now()}.csv`);
     console.log(csvData)
     return res.send(csvData);
-    
-  }catch(err){
+
+  } catch (err) {
     console.log(err)
     res.status(500).send("server error! generating csv")
   }
@@ -337,7 +386,8 @@ export const exportProductsAsCsv = (req,res) =>
 }
 
 
-export const importProductFromCsv = async (req, res) => {
+export const importProductFromCsv = async (req, res) =>
+{
 
   const filePath = req.file.path;
   const newProductsPayload = [];
@@ -345,7 +395,8 @@ export const importProductFromCsv = async (req, res) => {
   createReadStream(filePath)
     .pipe(csvParser())
 
-    .on("data", (data) => {
+    .on("data", (data) =>
+    {
 
       let images = [];
       try {
@@ -372,7 +423,8 @@ export const importProductFromCsv = async (req, res) => {
 
     })
 
-    .on("end", async () => {
+    .on("end", async () =>
+    {
       try {
         await Product.insertMany(newProductsPayload);
 
@@ -389,10 +441,13 @@ export const importProductFromCsv = async (req, res) => {
       }
     })
 
-    .on("error", (err) => {
+    .on("error", (err) =>
+    {
       console.error(err);
       return res.status(400).send("Invalid CSV file");
     });
+
+
 
 };
 

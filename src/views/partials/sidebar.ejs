@@ -14,11 +14,10 @@
 
                     <% categories.forEach(c=>{ %>
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="category" value="<%=c%>">
-                        <label class="form-check-label"><%=c%></label>
+                        <input class="form-check-input" type="checkbox" name="category" value="<%=c.id%>">
+                        <label class="form-check-label"><%=c.name%></label>
                     </div>
                     <% }) %>
-
 
                 </div>
 

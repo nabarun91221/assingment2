@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title><%= product.name %></title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 40px;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+        }
+
+        .images {
+            width: 40%;
+        }
+
+        .images img {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .details {
+            width: 60%;
+        }
+
+        .price {
+            font-size: 24px;
+            color: green;
+            margin: 10px 0;
+        }
+
+        .badge {
+            background: #eee;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: black;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Product Images -->
+        <div class="images">
+            <% product.images.forEach(img => { %>
+            <img src="<%= img.url %>" alt="<%= product.name %>">
+            <% }) %>
+        </div>
+
+        <!-- Product Details -->
+        <div class="details">
+
+            <h1><%= product.name %></h1>
+
+            <div class="price">
+                ₹<%= product.price %>
+            </div>
+
+            <p>
+                <strong>Brand:</strong> <%= product.brand %>
+            </p>
+
+            <p>
+                <strong>Category:</strong> <%= product.category?.name %>
+            </p>
+
+            <p>
+                <strong>Size:</strong> <%= product.size %>
+            </p>
+
+            <p>
+                <strong>Color:</strong> <%= product.color %>
+            </p>
+
+            <p>
+                <strong>Stock:</strong>
+                <% if(product.stock > 0){ %>
+                <span class="badge">In Stock (<%= product.stock %>)</span>
+                <% }else{ %>
+                <span class="badge">Out of Stock</span>
+                <% } %>
+            </p>
+
+            <p>
+                <strong>Status:</strong> <%= product.status %>
+            </p>
+
+            <hr>
+
+            <h3>Description</h3>
+            <p><%= product.desc %></p>
+
+            <% if(product.stock > 0){ %>
+            <button>Add to Cart</button>
+            <% } %>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>
